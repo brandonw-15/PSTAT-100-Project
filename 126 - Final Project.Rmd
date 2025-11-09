@@ -1,0 +1,425 @@
+---
+title: "126 - Final Project"
+author: "Brandon Wong II"
+date: "2025-03-07"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(readr)
+library(dplyr)
+library(ggplot2)
+library(faraway)
+library(tidyverse)
+```
+
+# Part 1: Data Description and Descriptive Statistics
+
+### Selecting Random Sample
+```{r}
+diamond <- read_csv("diamondsprices2022.csv")
+
+diamond$cut <- as.factor(diamond$cut)
+diamond$color <- as.factor(diamond$color)
+diamond$clarity <- as.factor(diamond$clarity)
+
+set.seed(372025)
+
+# "Randomizes" diamond data set
+diamondsample <- sample(diamond)
+
+# Gets the first thousand observations of this "randomized" data set (this is our random sample)
+randomsample <- diamondsample[1:40000, ]
+head(randomsample)
+```
+
+### Describing Data Set 
+
+```{r}
+summary(randomsample)
+str(randomsample)
+```
+
+My data set contains 40000 observations of diamonds with 11 descriptive variables related to the diamonds. They are as follows:
+
+**Numeric (Continuous) Random Variables**:
+
+**x,y,z**: These are the dimensions of the diamonds in millimeters. x is the length, y is the width, and z is the depth.
+
+**depth**: This is the depth percentage (Not to be confused with the z variable, depth is the ratio of diamonds height (z) and its width (y)) These values fall within the range of 43% to 71.8% with an average of 61.76%.
+
+**carat**: This is the weight of the diamond (1 carat = 200 milligrams). These values fall between 0.2 to 5.01 carats with an average of 0.88 carats. The min value and max values are relatively far from the first and third quantile which suggests a skew or there are some outliers. 
+
+**table**: Gives the table percentage which is the tables (the flat top of the diamond) width divided by y. These values fall between 43% and 95% with an average of 57.51%.  
+
+**price**: This is the price of the diamond (in dollars). The prices fall between 326 and 18823 dollars with an average of 4704. The min and max prices are far from their first and third quantiles which suggests there could be some kind of skew or that some of these values might be outliers.
+
+  
+**Categorical Random Variables**:
+
+**clarity**: Measures the clarity based on inclusions. The scale has 8 levels which follows in ascending order (best to worst), IF, VVS1, VVS2, VS1, VS2, SI1, SI2, I1. The summary shows that the most common level is SI1 with 9537 observations and the least common being IF and I1 with 1830 total amongst them. 
+
+**color**: Gives the color of the diamond with 7 levels from J (being the worst) to D (being the best). The least common color is the worst J, with 2254 observations and the most common being G with 8433 observations. 
+
+**cut**: Measures the quality of the cut from (in ascending order) Fair, Good, Very Good, Premium, to Ideal. The most common cut level is Ideal with 15486 observations with the least common cut level being Fair with 1135. This makes sense considering cut level is the one thing humans can control in the diamond making process as the rest are based on the diamonds formation itself. 
+
+### Plotting Histogram for Numeric Random Variables
+
+```{r, out.width="70%"}
+# Histogram for X (length)
+ggplot(randomsample, aes(x = x)) +
+  geom_histogram(binwidth = 0.05, fill = "purple", color = "black") +
+  labs(title = "Distribution of Length (x)", x = "Length (mm)", y = "Count")
+```
+
+Looking at our graph for X (length) we can see that there are two peaks. If broken apart these around each peak the distribution seems to be relatively normal. The first peak seems to be around 4.5 mm and the second is around 7mm. Overall the distribution seems to be a right skew. 
+
+```{r, out.width="70%"}
+# Histogram for Y (width)
+ggplot(randomsample, aes(x = y)) +
+  geom_histogram(binwidth = 0.05, fill = "purple", color = "black") +
+  labs(title = "Distribution of Width (y)", x = "Width (mm)", y = "Count")
+```
+
+This graph for Y (width) follows very similar trends to the X (length) graph in which there are two peaks with a seeming left skew. It is likely that the reason this graph has such a wide mm ranger despite the majority of the data being less than 20 mm is that there is an outlier in which a diamond has a really large width. We can see that this is true when looking at our summary in which there is a diamond with a width of 58 which is very lartge compared to the average.  
+
+
+```{r, out.width="70%"}
+# Histogram for Z (depth)
+ggplot(randomsample, aes(x = z)) +
+  geom_histogram(binwidth = 0.05, fill = "purple", color = "black") +
+  labs(title = "Distribution of Depth (z)", x = "Depth (mm)", y = "Count")
+```
+This depth (z) graphs follows very similar trends to those described in the X (length) and Y (width) graphs. We can see that there is two peaks of data points where overall the data tends to be a left skew.  
+
+The x,y, and z graphs being similar in there structure makes sense as diamonds are usually cut in a uniform way and as such the x,y,z factors will follows similar distributions. This also means there is likely some collinearity among these factors. 
+
+
+```{r, out.width="70%"}
+# Histogram for Depth Percentage
+ggplot(randomsample, aes(x = depth)) +
+  geom_histogram(binwidth = 0.5, fill = "purple", color = "black") +
+  labs(title = "Distribution of Depth Percentage", x = "Depth Percentage", y = "Count")
+```
+
+Looking at this graph we can see that there the depth percentage looks to be something that resembles a normal distributions with a slight left skew. A majority of the depth percentages seems to be between about 61% and 63% and very few going past about 67% and 57%. 
+
+```{r, out.width="70%"}
+# Histogram for Carat
+ggplot(randomsample, aes(x = carat)) +
+  geom_histogram(binwidth = 0.03, fill = "purple", color = "black") +
+  labs(title = "Distribution of Carat", x = "Carat", y = "Count")
+```
+From this graph we can see a slight resemblance to the shape of this distribution compared to the distributions shown in the x,y,z graphs. Although faint we can see that this graph has two peaks with a left trending skew. 
+
+
+```{r, out.width="70%"}
+# Histogram for Table
+ggplot(randomsample, aes(x = table)) +
+  geom_histogram(binwidth = 1, fill = "purple", color = "black") +
+  labs(title = "Distribution of Table", x = "Table", y = "Count")
+```
+
+Looking at the table graph, we can it see that it follows something akin to a normal distribution with a slight right skew. Overall most values fall between about 52% and 67% with some seeming outliers due to the width of the graph. 
+
+```{r, out.width="70%"}
+# Histogram for Price
+ggplot(randomsample, aes(x = price)) +
+  geom_histogram(binwidth = 25, fill = "darkgreen", color = "black") +
+  labs(title = "Distribution of Price", x = "Price", y = "Count")
+```
+
+From this graph we can see that it would follow a left skew as it starts with a large amount of diamonds with low price and as the price increase the number of them decreases. 
+
+### Plotting Barplots for Categorical Random Variables
+```{r, out.widtch="70%"}
+# Barplot for clarity
+randomsample$clarity <- factor(randomsample$clarity, levels = c("IF", "VVS1", "VVS2", "VS1", "VS2", "SI1", "SI2", "I1"))
+
+ggplot(randomsample, aes(x = clarity)) +
+  geom_bar(fill = "purple") +
+  labs(title = "Distribution of Clarity Levels", x = "Clarity", y = "Count")
+```
+This graph seems to show a left skew in clarity level where as the clarity level gets better, the amount with that clarity level decreases. This makes sense as there are likely less diamonds with very very few imperfections in them as compared to those with a few. It is also to be noted that there are almost as few diamonds with the worst clarity as those with the best clarity. 
+
+
+```{r, out.widtch="70%"}
+# Barplot for color
+ggplot(randomsample, aes(x = color)) +
+  geom_bar(fill = "purple") +
+  labs(title = "Distribution of Color Levels", x = "Color", y = "Count")
+```
+The color graph seems to be a relatively normal. This graph shows that as the diamonds get further away from the average color level G there tends to be less of them. This is more severe going in the direction of worse color (toward J).
+
+
+```{r, out.width="70%"}
+# Barplot for cut quality
+
+randomsample$cut <- factor(randomsample$cut, levels = c("Fair", "Good", "Very Good", "Premium", "Ideal"))
+
+ggplot(randomsample, aes(x = cut)) +
+  geom_bar(fill = "purple") +
+  labs(title = "Distribution of Cut Quality", x = "Cut", y = "Count")
+```
+The distribution of cut quality shows to have a left skew. Most of the cut qualities are from very good to Ideal which in a way makes sense as this is the only factor that is controllable and not up to the diamond itself. As such lower quality cuts are less likley than higher quality ones. 
+
+### Choosing 3 quantitative and 2 categorical variables and determining correlation
+
+These are my chosen variables and the reasoning:
+
+Price (Quantitative): This is one of the more obvious choices as our response variable. The response variable is the one in which we are trying to determine whether other factors have an impact on its value and what makes more sense for diamonds than to judge how its prices changes depending on certain qualities of the diamond. 
+
+Carat (Quantitative): Since price is the response then this would be a strong variable to pick since carat is closely related to price. Considering that in general, the larger the diamond, the more expensive it is and vice-versa. Since I chose Carat as a variable, I decided that I would not choose x,y, and z since these are likely to be highly correlated with Carat as the dimensions influence how much the diamond weighs. 
+
+Table (Quantitative): Table is the variable that gives the table percentage which is the diamonds table length (flat top of diamond) / the diamonds width. The reason I chose this over depth is that table is likely to be seen the most (especially on rings) and as such would likely be a more influential factor on price.
+
+Cut quality (Categorical): This seemed to be another obvious choice as likely the better the cut quality is the more expensive it is going to be. 
+
+Color (Categorical): I chose color after some good consideration. I figured both color and clarity had a good impact on the price, but I was unsure which one likely had the most. What made me pick color was that as Clarity gets closer to perfect it is likely harder to tell the slight imperfections in it as compared to when the Color gets closer to colorless and as such felt Color would have more impact on price than Clarity. 
+
+```{r}
+cor(randomsample[, c("carat", "table", "price")])
+```
+Looking at this we can see that price and carat is highly correlated which is good since we want our independent variable to be correlated with our response variable. That being said, our table variable is has a pretty low correlation with price which is not the best case scenario and as such could lead to some form of overfitting, however it is only one variable so for this case it should be fine. We can also see that carat and table are not that correlated which means that we likely won't have much multicollinearity in this model. 
+
+### Running Linear Model
+
+## Ask if this is what she wants us to do here (since we will do something similar in part 5) or does she want us to run the model with ALL the variables (meaning I would add clarity, depth, x ,y ,z.)
+
+```{r}
+full_model <- lm(price ~ carat + table + cut + color, data = randomsample)
+summary(full_model)
+```
+
+Looking at this summary I can say that for the most part it was what I expected. Something odd I noticed is the fact that a "premium" cut is expected to increase the price from the reference level of fair less than a "very good" cut. This is something surprising as I feel it would be a monotonic increase in price as the cut quality gets better. The colors followed what I expected as the worse the color level is the more the price decreases. Something that surprised me at first was the increase in price by 1 carat being 8225 dollars but when I thought about it more it made sense as most diamonds are not even 1 carat let alone anything above 1.5 so you would be multiplying by decimals and as such you will be moving up by 0.1 carats as opposed to full carats. As expected table has little effect on the price overall which makes sense according the the correlation matrix. 
+
+# Part 2: Simple Linear Regression
+
+## Simple Linear Model and Interpretations
+```{r}
+simplelm <- lm(price ~ carat, data = randomsample)
+summary(simplelm)
+```
+
+Our simple linear model looks like this:
+
+$$Y_{price} = \beta_0 + \beta_1*x_{carat}$$
+
+Intercept ($\beta_0$): Our estimated intercept term is -2103.44. What this tells us is that the baseline price for a diamond that weighs 0 carats will be -$2103.44. This doesn't really make sense as you can't have a negative price, but also a diamond having a carat of 0 is not meaningful. This value is just our baseline for comparison. 
+
+Slope ($\beta_1$): Our estimated slope value is 7725.52. This tells us that for an increase in diamond weight of 1 carat the price is expected to rise by about $7725.52.
+
+### Hypothesis Testing
+
+The Partial Significance Test is as follows:
+
+$$H_0: \beta_j = \text{0    for j=0,1}$$
+$$H_A: \beta_j \neq 0$$
+
+From this we can look at the p-values the linear model gives us back for each of these estimates to see if we will reject or fail to reject this null-hypothesis at a significance level $\alpha$ = 0.05.
+
+$\beta_0$: The p-value for $\beta_0$ is less than $2e{-16}$. Since this much lower than our significance level we will reject our null-hypothesis and conclude that the intercept is statistically significant.
+
+$\beta_1$: The p-value for $\beta_1$ is less than $2e{-16}$. Since this is significantly smaller than our significance level, we will reject the null-hypothesis and conclude that a diamonds carat has a significant impact on its price. 
+
+The Global Significance Test is as follows:
+
+$$H_0: \beta_0 = \beta_1 = 0$$
+$$H_A: \text{atleast one } \beta \neq 0$$
+What this tells us is whether or not at least one of our factors has an impact on the price of a diamond. Since p-value for this is less than $2.2e{-16}$ which is significantly smaller than the significance level, then there is great evidence that at least one of the factors has an impact on the price. Which from the partial significance test we found was carat, as such these p-values line up.
+
+### $R^2$ and $R_{adj}^2$
+
+$R^2$ explains the proportion of variance in the response that is explained by the model. So since our $R^2$ value is 0.8427 then 84.27% of the variance in exam scores is explained by our independent variable carat. 
+
+The Adjusted $R^2$ value penalizes a model for having too many independent variables and as such, only increases when the added variable significantly improves the models explanatory power. As such if our Adjusted $R^2$ is much smaller than our $R^2$ then our model is likely not that good. Our Adjusted $R^2$ value is 0.8427 as well so our model is very good. This makes sense as we only have one predictor so if these were very different then our predictor would likely had to have no correlation with our response at all. 
+
+### 95% Confidence Interval and 95% Prediction Interval
+
+```{r}
+# 95% Confidence Interval
+confint(simplelm, data = randomsample)
+
+# 95% Prediction Interval
+predict(simplelm, data = randomsample, interval = "prediction", level = 0.95)[1:5, ]
+```
+Our confidence interval tells us that out of 100 random samples, the intercept and slope (carat predictor) is expected to fall between (-2136.88 -2069.99) and (7692.80  7758.24) in 95 of these random samples. Since our carat confidence interval positive then we have good evidence that there is a relationship between price and carat which we saw from running our lm. Since this interval is relatively small it tells us that this estimated effect of carat on price is pretty precise and has low variability.  
+
+Since the predict function will give the prediction interval for all 1000 variables in the dataset, I have chosen to only show the first 5. From these we can see that for each of these, the prediction interval length is very high which suggests there is high variability in the price suggesting our model likely does not show all the different factors that sway the price of a diamond. Some of this intervals also have negative values which is not good for estimating price which shows there might be some uncertainty in our model or some form of skew in the data. 
+
+
+### Regression Line through Points
+
+```{r}
+plot(randomsample$carat, randomsample$price, xlab="Diamond Weight (Carat)", ylab="Diamond Price ($)", main="Carat vs. Price")
+abline(simplelm, col="blue")
+```
+Looking at this graph we can see that our regression line goes through the most of the data pretty well, however some of the datapoints are far away from this line and suggest we have some outliers that are influencing our model. 
+
+## Testing Assumptions and Applying Necessary Transformations
+
+In a simple lm, there are certain assumptions on residuals that need to be met. These assumptions are:
+
+1. Linearity, Expectation of residuals is 0.
+2. Residuals have constant variance
+3. Residuals are independent (will not check, since this is out of scope for this course)
+4. Residuals are normally distributed (By Central Limit Theorem after about 50 observations then our data will eventually become approximately normal. So since we have 1000 observations our data will be normal)
+
+### Testing Linearity, Constant Variance, and Normality
+
+```{r, out.width = "75%"}
+plot(simplelm)
+residuals_simple <- residuals(simplelm)
+plot(randomsample$carat, residuals_simple, main = "Residual vs. Carat", xlab = "Carat", ylab = "Residuals", abline(h=0, col = "red"))
+```
+From the Q-Q Residuals plot we can see that our data seems to be pretty normal in the middle sections with is veering off at the endpoints. However due to the Central Limit Theorem which says that data sets with a large amount of observations will approach a normal distribution, since our data set is very large we can assume that our data is approximately normal and as such the normality assumption will stay intact. 
+
+Looking at this residuals vs. fitted values graph we can see that as the fitted values increase the residuals decrease. From this we can say that there is a non-constant variance and so our assumption for constant variance is broke. Since this is the case we will apply a log transformation on our price variable to correct this. 
+
+
+### Applying Log Transformation on Price
+
+```{r}
+logpricelm <- lm(log(price) ~ carat, data = randomsample)
+plot(logpricelm)
+```
+
+Looking at this transformation, we can see that our data does follow some kind of pattern where residuals tends to slope downward as fitted values increase. As such our data set is non-linear which means we will need to apply a log transformation on our predictor value, carat.
+
+### Applying Log Transformation on Carat
+
+```{r, out.width = "75%"}
+logcaratlm <- lm(log(price) ~ log(carat), data = randomsample)
+plot(logcaratlm)
+```
+
+Since our red line follows the residuals = 0 very close then with these we can tell that our model does not follow a specific pattern and the residuals don't tend to follow any trend. As such our model assumptions are met in this case.
+
+To make sure we will check the residuals vs. predictor graph.
+
+```{r}
+residuals_transformed <- residuals(logcaratlm)
+plot(log(randomsample$carat), residuals_transformed, main = "Residual vs. Carat", xlab = "Carat", ylab = "Residuals", abline(h=0, col = "red"))
+```
+From this we can see that there is no systematic pattern in our residuals or trend upwards or downwards as carat changes. From this we can conclude that our transformed model meets the assumptions. 
+
+
+## Running Multiple Regression Model using all our variables and the transformed ones. Comparing $R^2$
+
+
+```{r}
+
+model1 <- lm(log(price) ~ log(carat) + table, data = randomsample)
+summary(model1)
+model2 <- lm(log(price) ~ log(carat) + cut, data = randomsample)
+summary(model2)
+model3 <- lm(log(price) ~ log(carat) + color, data = randomsample)
+summary(model3)
+model4 <- lm(log(price) ~ log(carat) + table + cut, data = randomsample)
+summary(model4)
+model5 <- lm(log(price) ~ log(carat) + table + color, data = randomsample)
+summary(model5)
+model6 <- lm(log(price) ~ log(carat) + table + cut + color, data = randomsample)
+summary(model6)
+model7 <- lm(log(price) ~ log(carat) + cut + color, data = randomsample)
+summary(model7)
+
+transformed_fullmodel <- lm(log(price) ~ log(carat) + table + cut + color, data = randomsample)
+summary(transformed_fullmodel)
+```
+
+
+# Part 3: (Part 2 Continuation)
+
+
+### Finding Best Model Using Backward BIC
+
+```{r}
+n = nrow(randomsample)
+step(transformed_fullmodel, direction = "backward", k = log(n))
+```
+### Calling Best Model from Backward BIC
+
+```{r}
+best_model <- lm(formula = log(price) ~ log(carat) + cut + color, data = randomsample)
+```
+
+
+### Checking VIF
+
+```{r}
+vif(best_model)
+```
+Running VIF on our model gives us two predictors, Premium and Ideal cuts in which they have a VIF value larger than 5. This suggests we have multicollinearity in our model, however since cut is a categorical random variable and these levels are apart of cut which is part of our best model, we cannot remove these levels from our model. 
+
+### Checking our Best Model Assumptions
+
+```{r}
+plot(best_model)
+residuals_best <- residuals(best_model)
+
+# Residuals vs Predictors
+plot(log(randomsample$carat), residuals_best, main = "Residual vs. Carat", xlab = "Carat", ylab = "Residuals", abline(h=0, col = "red"))
+plot(randomsample$color, residuals_best, main = "Residual vs. Color", xlab = "Color", ylab = "Residuals", abline(h=0, col = "red"))
+plot(randomsample$cut, residuals_best, main = "Residual vs. Cut", xlab = "Cut", ylab = "Residuals", abline(h=0, col = "red"))
+```
+Looking at both the residuals vs fitted values and residuals vs predictor graphs we can see that there is no obvious structure or show an uneven spread around 0 showing that our best model is linear. The residual vs. fitted values graph also shows that our residuals are contained and do not increase or decrease as fitted value increase, as such our best model has a constant variance. 
+
+
+### Looking at significance of Predictors from Best Model
+
+```{r}
+summary(best_model)
+```
+
+By looking at the p-values for each of the estimates we can see that all of them are statistically significant, meaning all of them have a significant impact on our log(price).
+
+Our intercept term is 8.332 which tells us that at the reference level, i.e when log(carat) is 0, the cut is Fair, and the color is best (D) we are expected to have a log(price) of 8.33 dollars. 
+
+The cutGood variable is estimated to be about 0.169. This tells us that when the cut changes from Fair to Good, we are expected to see a 0.169 dollar increase in our log(price). 
+
+The colorJ variable is estimated to be -0.427. What this tells us is that when our color changes from the best (D) to the worst (J) then we are expected to see a 0.427 dollar decrease in our log(price). 
+
+### Finding Outliers, High Leverage Values, and Influential Points
+
+```{r}
+# Outliers
+outlier_index <- which(abs(rstudent(best_model)) >= 3)
+outliers <- randomsample[outlier_index, ]
+outliers
+```
+
+```{r}
+# High Leverage Values
+unname(which(hatvalues(best_model) > 2*(3+1)/nrow(randomsample)))
+```
+
+```{r}
+# Cooks Distance for Influential Points
+unname(which(cooks.distance(best_model) > (4/nrow(randomsample))))
+```
+
+### 95% Confidence Interval and 95% Prediction Interval for our Best Model
+
+```{r}
+# 95% Confidence Interval
+confint(best_model, data = randomsample)
+
+# 95% Prediction Interval
+predict(best_model, data = randomsample, interval = "prediction", level = 0.95)[1:5, ]
+```
+
+### Summary
+
+In this project I first created a random sample of 40000 observations of diamonds with 11 descriptive variables. I then did an exploratory analysis on this data to check for possible outliers and look at the distributions of the each of the variables. After I chose 2 categorical variables, cut and color, and 3 numerical (continuous) variables, carat, table, and price. 
+
+In this project I wanted to try and figure out which predictors would have a significant impact on our price variable. So before running a model, I checked the correlation between the 3 numeric variables in which I found that the two predictors, table and carat were not correlated and that price and carat were correlated. From this I then ran the linear model with all of these 4 predictors with the response price and got a relatively not surprising result that most of the predictors did have some impact on price except for table. 
+
+Moving on, I then created a simple linear model between price and carat and interpretted the summary output of it. Overall I found that carat did have a significant impact on price. Then I checked the models assumptions, normality, linearity, and constant variance. I found that this model did not meet the linearity and constant variance requirements and as such I had to apply a log-transformation to both price and carat, in which this transformed model was able to meet the assumptions. After this I then added the other 3 predictors (cut, color, and table) back in and observed the results.
+
+In orderv to find the best model from this full transformed model, I then ran a backward BIC on it in order to get the best model. In doing so I found that using log(price) with log(carat), cut, and color as the predictors gave me the best model. I then checked the VIF of each of the predictors to ensure no multicollinearity to which I found that certain levels of the cut predictor had a large VIF factors but since it is a categorical variable I could not just remove these levels from the model. From there I made sure to check if this best model fit the assumptions to which it did and finally I checked whether each predictor was statistically significant to the model (by calling summary on the best model) to which I found that they all were. 
+
+After verifying this was the best model, I then looked at its Unusual points, the outliers, leverage points and Influential points. Then finally I looked at the 95% confidence and prediction interval for this model. 
+
+In doing all this, I found that a diamonds carat, cut level, and color level, all have significant impacts on a diamonds price.
